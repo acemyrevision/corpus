@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   dispatchCacheInvalidation,
+  executePustakaCleanup,
   fetchLiveRendererManifest,
   resolveConsumerRuntimeConfig,
 } from "./index";
@@ -111,5 +112,57 @@ describe("Pustaka publisher consumer runtime fail-closed checks", () => {
         }),
       })
     );
+  });
+
+  it("drives bounded compaction pages in executePustakaCleanup until idle", async () => {
+    const prevUrl = process.env.CONVEX_URL;
+    process.env.CONVEX_URL = "https://example.convex.cloud";
+    try {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            status: "success",
+            value: {
+              complete: false,
+              idle: false,
+              deletedCatalogRows: 50,
+              deletedMediaRefs: 0,
+              deletedArtifacts: 0,
+            },
+          }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            status: "success",
+            value: {
+              complete: true,
+              idle: true,
+              deletedCatalogRows: 0,
+              deletedMediaRefs: 3,
+              deletedArtifacts: 12,
+            },
+          }),
+        });
+      vi.stubGlobal("fetch", fetchMock);
+
+      await executePustakaCleanup({ prod: false });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const firstBody = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+      expect(firstBody.path).toBe(
+        "contentRelease/mutations/compact:compactReleaseHistoryPage"
+      );
+      expect(firstBody.args).toMatchObject({ ignoreRetentionWindow: true });
+    } finally {
+      if (prevUrl === undefined) {
+        delete process.env.CONVEX_URL;
+      } else {
+        process.env.CONVEX_URL = prevUrl;
+      }
+    }
   });
 });

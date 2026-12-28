@@ -634,16 +634,56 @@ export async function executePustakaPublish(
   }
   console.log("");
 
-  console.log("Executing Convex verification proof mutation...");
-  const verifyRes = await runConvexMutation(
-    convexConfig,
-    "contentRelease/mutations/verify:verifyReleaseProof",
-    {
-      releaseId,
-      supportedComponents: [...ALLOWED_COMPONENTS],
-      rendererManifestHash,
+  console.log("Executing paginated Convex verification proof mutations...");
+  let verifyCursor: string | null = null;
+  let verifiedItemCount = 0;
+  let alreadyVerified = false;
+  const presentLocales = new Set<string>();
+  const discoveredCurricula = new Set<string>();
+  const supportedComponents = [...ALLOWED_COMPONENTS];
+
+  for (let pageIdx = 0; pageIdx < 500; pageIdx += 1) {
+    const pageRes = await runConvexMutation(
+      convexConfig,
+      "contentRelease/mutations/verify:verifyReleaseProofPage",
+      {
+        releaseId,
+        cursor: verifyCursor,
+        pageSize: options.batchSize,
+        supportedComponents,
+      }
+    );
+    if (pageRes.alreadyVerified) {
+      alreadyVerified = true;
+      verifiedItemCount = pageRes.verifiedCount;
+      break;
     }
-  );
+    verifiedItemCount += pageRes.verifiedCount ?? 0;
+    for (const loc of pageRes.locales ?? []) presentLocales.add(loc);
+    for (const curr of pageRes.curricula ?? []) discoveredCurricula.add(curr);
+    process.stdout.write(
+      `\r- Verified catalog items: ${verifiedItemCount} / ${stagedCatalogItems.length}`
+    );
+    if (pageRes.isDone || !pageRes.continueCursor) {
+      break;
+    }
+    verifyCursor = pageRes.continueCursor;
+  }
+  console.log("");
+
+  const verifyRes = alreadyVerified
+    ? { verifiedItems: verifiedItemCount }
+    : await runConvexMutation(
+        convexConfig,
+        "contentRelease/mutations/verify:finalizeReleaseVerification",
+        {
+          releaseId,
+          rendererManifestHash,
+          verifiedItemCount,
+          presentLocales: Array.from(presentLocales).sort(),
+          discoveredCurricula: Array.from(discoveredCurricula).sort(),
+        }
+      );
   console.log(
     `[ok] Verification passed! Verified items: ${verifyRes.verifiedItems}, release status: 'verified'.`
   );
@@ -929,7 +969,8 @@ export async function executePustakaAbort(options: {
 }
 
 /**
- * Deletes unreachable artifacts belonging to neither active, candidate, nor recovery releases.
+ * Compacts archived release catalog rows, media refs, and unreachable artifacts
+ * in bounded pages without full-table scanning `contentArtifacts`.
  */
 export async function executePustakaCleanup(options: {
   prod: boolean;
@@ -940,13 +981,28 @@ export async function executePustakaCleanup(options: {
     throw new Error("Convex URL not configured.");
   }
 
-  const res = await runConvexMutation(
-    convexConfig,
-    "contentRelease/mutations/activate:cleanupUnreachableArtifacts",
-    {}
-  );
+  let deletedCatalogRows = 0;
+  let deletedMediaRefs = 0;
+  let deletedArtifacts = 0;
+  let pagesRun = 0;
+
+  for (let pageIdx = 0; pageIdx < 64; pageIdx += 1) {
+    const res = await runConvexMutation(
+      convexConfig,
+      "contentRelease/mutations/compact:compactReleaseHistoryPage",
+      { ignoreRetentionWindow: true }
+    );
+    pagesRun += 1;
+    deletedCatalogRows += res.deletedCatalogRows ?? 0;
+    deletedMediaRefs += res.deletedMediaRefs ?? 0;
+    deletedArtifacts += res.deletedArtifacts ?? 0;
+    if (res.idle) {
+      break;
+    }
+  }
+
   console.log(
-    `[ok] Retention cleanup deleted ${res.deletedArtifacts} unreachable artifacts (preserved ${res.retainedArtifacts} active/candidate/recovery artifacts).`
+    `[ok] Bounded compaction completed in ${pagesRun} page(s): deleted ${deletedCatalogRows} archived catalog rows, ${deletedMediaRefs} media refs, and ${deletedArtifacts} unreachable artifacts.`
   );
 }
 
