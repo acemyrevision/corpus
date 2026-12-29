@@ -28,11 +28,11 @@ import {
   contentTreeComponentNames,
 } from "./tree.js";
 
-/** Domain separation tags matching @nakafa/aksara-contracts (ADR 0001 & ADR 0002). */
+/** Domain separation tags (modeled on Nakafa ADR 0001 & ADR 0002). */
 export const CONTENT_ARTIFACT_SIGNATURE_DOMAIN =
-  "nakafa.aksara.content-artifact" as const;
+  "acemyrevision.corpus.content-artifact" as const;
 export const CONTENT_RELEASE_SIGNATURE_DOMAIN =
-  "nakafa.aksara.content-release" as const;
+  "acemyrevision.corpus.content-release" as const;
 
 export interface TrustedKey {
   readonly keyId: string;

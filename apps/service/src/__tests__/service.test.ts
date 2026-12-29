@@ -9,7 +9,7 @@ import {
   MAX_PLAIN_TEXT_BYTES,
   MAX_RAW_MDX_BYTES,
   MDX_COMPILER_VERSION,
-} from "@shoklan/pustaka-contracts";
+} from "@acemyrevision/corpus-contracts";
 import { describe, expect, it } from "vitest";
 import {
   createServiceFetchHandler,
@@ -34,7 +34,7 @@ function walkFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-describe("@pustaka/service — Stateless MDX Compiler Microservice", () => {
+describe("@acemyrevision/corpus-service — Stateless MDX Compiler Microservice", () => {
   const handler = createServiceFetchHandler({
     serviceToken: TEST_SERVICE_TOKEN,
   });

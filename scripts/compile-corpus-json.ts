@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { compilePustakaCorpus, resolveQualificationsDir } from "@pustaka/corpus";
+import { compilePustakaCorpus, resolveQualificationsDir } from "@acemyrevision/corpus";
 import {
   ACTIVE_SIGNING_KEY_ID,
   ALLOWED_COMPONENTS,
@@ -11,7 +11,7 @@ import {
   generateReleaseId,
   type ReleaseManifest,
   signReleaseManifest,
-} from "@shoklan/pustaka-contracts";
+} from "@acemyrevision/corpus-contracts";
 
 interface CliArgs {
   qualificationsDir?: string;

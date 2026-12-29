@@ -1,5 +1,5 @@
 # Render Blueprint for the stateless Pustaka compiler service
-# (`@pustaka/service`: GET /v1/health, POST /v1/compile).
+# (`@acemyrevision/corpus-service`: GET /v1/health, POST /v1/compile).
 #
 # Deploy with: Render Dashboard -> New -> Blueprint -> select this repository.
 # The service holds zero signing keys, Convex URLs and publication tokens:

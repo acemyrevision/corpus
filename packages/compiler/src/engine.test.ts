@@ -8,7 +8,7 @@ import {
   UnsupportedComponentError,
 } from "./index";
 
-describe("@pustaka/compiler — ADR 0001 Strict Content-Tree Compiler", () => {
+describe("@acemyrevision/corpus-compiler — ADR 0001 Strict Content-Tree Compiler", () => {
   it("compiles reviewed MDX into a zero-legacy content-tree artifact without compiledCode", async () => {
     const source = `export const metadata = {
   title: "Cell Membranes",

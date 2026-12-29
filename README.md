@@ -2,27 +2,27 @@
 
 **Pustaka** is the standalone authored educational corpus, `content-tree` compiler, cryptographic contract authority, and Convex publisher for **SME Clone**, modeled on Nakafa's `aksara` architecture (ADR 0001, ADR 0002, ADR 0018, Decision 37).
 
-SME Clone owns product presentation, authentication, billing, try-out state, and React renderer implementations. Pustaka owns the authored multi-qualification corpus, `@shoklan/pustaka-contracts`, strict ESTree/MDX compilation into signed `content-tree` payloads, and recoverable publication. Neither repository keeps a second editable copy of what the other repository owns.
+SME Clone owns product presentation, authentication, billing, try-out state, and React renderer implementations. Pustaka owns the authored multi-qualification corpus, `@acemyrevision/corpus-contracts`, strict ESTree/MDX compilation into signed `content-tree` payloads, and recoverable publication. Neither repository keeps a second editable copy of what the other repository owns.
 
 ## Workspaces
 
-- `packages/contracts` (`@shoklan/pustaka-contracts`): Canonical `ContentTreeElement` (`$node: "element"`), UTF-8 byte ceilings, domain-separated Ed25519 signature contracts (`nakafa.aksara.content-artifact`, `nakafa.aksara.content-release`), reviewed SPKI public key registry (`TRUSTED_CONTENT_KEYS`), renderer manifest contract, and corpus authoring types. Compiled to `dist/*.js` + `dist/*.d.ts` and published to **npm** with a matching `contracts-v<version>` GitHub Release.
-- `packages/compiler` (`@pustaka/compiler`): Strict ADR 0001 ESTree policy linter (zero body imports, zero `new Function`, executable policy enforcement) and publish-time `content-tree` evaluator producing zero-runtime-`eval` JSON trees and line-per-block `plainText`.
-- `packages/corpus` (`@pustaka/corpus`): Multi-qualification authored corpus (`qualifications/imat/`, `qualifications/igcse/`, `qualifications/a-level/`) with study notes, try-out questions, worked solutions, and chapter/topic definitions.
-- `packages/publisher` (`@pustaka/publisher`): Authenticated Convex staged release uploader, fail-closed live renderer compatibility verifier & Next.js cache invalidator (CI/`--prod` require `SITE_URL` + `CONTENT_RUNTIME_TOKEN`), atomic 3-slot activator, forward recovery operator, parity checker, and retention cleanup.
-- `apps/cli` (`@pustaka/cli`): Operator CLI (`check`, `release`, `status`, `accept`, `recover`, `abort`, `cleanup`, `parity`, `keygen`, `dev`).
-- `apps/service` (`@pustaka/service`): Stateless Bun HTTP compiler/validator microservice (`GET /v1/health`, `POST /v1/compile`) for `smeclone/apps/authoring`. Holds **zero** signing keys or publication tokens.
+- `packages/contracts` (`@acemyrevision/corpus-contracts`): Canonical `ContentTreeElement` (`$node: "element"`), UTF-8 byte ceilings, domain-separated Ed25519 signature contracts (`nakafa.aksara.content-artifact`, `nakafa.aksara.content-release`), reviewed SPKI public key registry (`TRUSTED_CONTENT_KEYS`), renderer manifest contract, and corpus authoring types. Compiled to `dist/*.js` + `dist/*.d.ts` and published to **npm** with a matching `contracts-v<version>` GitHub Release.
+- `packages/compiler` (`@acemyrevision/corpus-compiler`): Strict ADR 0001 ESTree policy linter (zero body imports, zero `new Function`, executable policy enforcement) and publish-time `content-tree` evaluator producing zero-runtime-`eval` JSON trees and line-per-block `plainText`.
+- `packages/corpus` (`@acemyrevision/corpus`): Multi-qualification authored corpus (`qualifications/imat/`, `qualifications/igcse/`, `qualifications/a-level/`) with study notes, try-out questions, worked solutions, and chapter/topic definitions.
+- `packages/publisher` (`@acemyrevision/corpus-publisher`): Authenticated Convex staged release uploader, fail-closed live renderer compatibility verifier & Next.js cache invalidator (CI/`--prod` require `SITE_URL` + `CONTENT_RUNTIME_TOKEN`), atomic 3-slot activator, forward recovery operator, parity checker, and retention cleanup.
+- `apps/cli` (`@acemyrevision/corpus-cli`): Operator CLI (`check`, `release`, `status`, `accept`, `recover`, `abort`, `cleanup`, `parity`, `keygen`, `dev`).
+- `apps/service` (`@acemyrevision/corpus-service`): Stateless Bun HTTP compiler/validator microservice (`GET /v1/health`, `POST /v1/compile`) for `smeclone/apps/authoring`. Holds **zero** signing keys or publication tokens.
 
 ## Commands
 
 ```bash
 bun install
-bun run build             # Compile @shoklan/pustaka-contracts to dist/*.js and dist/*.d.ts
+bun run build             # Compile @acemyrevision/corpus-contracts to dist/*.js and dist/*.d.ts
 bun run typecheck         # Zero-error TypeScript check across workspaces, corpus & NodeNext contracts
 bun run test              # Vitest contract and compiler security suite
 bun run check             # Offline compile, content-tree evaluation, and Ed25519 verification
 bun run service           # Start the stateless compiler/validator microservice on :3003
-bun run verify:consumer   # Build, audit, pack & verify @shoklan/pustaka-contracts in isolated Node ESM + tsc
+bun run verify:consumer   # Build, audit, pack & verify @acemyrevision/corpus-contracts in isolated Node ESM + tsc
 bun run keygen            # Generate a fresh Ed25519 key pair for key rotation
 bun run release           # Stage, verify, and activate a new release in Convex
 bun run status            # Read-only inspection of active, candidate, and recovery slots
@@ -37,7 +37,7 @@ The compiler service authenticates every `POST /v1/compile` request with `Author
 
 ## Deploying the compiler service to Render
 
-`apps/service` is a stateless Bun HTTP server with no database, no signing keys, and no Convex or GitHub credentials. It ships as a Docker web service from the root `Dockerfile` (build context = monorepo root, because it imports the `@pustaka/compiler` and `@shoklan/pustaka-contracts` workspaces), described by the `render.yaml` Blueprint.
+`apps/service` is a stateless Bun HTTP server with no database, no signing keys, and no Convex or GitHub credentials. It ships as a Docker web service from the root `Dockerfile` (build context = monorepo root, because it imports the `@acemyrevision/corpus-compiler` and `@acemyrevision/corpus-contracts` workspaces), described by the `render.yaml` Blueprint.
 
 1. In the Render Dashboard, click **New -> Blueprint** and select this repository (alternatively **New -> Web Service -> Docker**, Dockerfile path `./Dockerfile`, root directory `.`). Render reads `render.yaml`: service `pustaka-service`, plan `starter`, health check `/v1/health`, and `HOST=0.0.0.0`.
 2. Set the only secret, `PUSTAKA_SERVICE_TOKEN`, in the dashboard when prompted (it is declared with `sync: false`, so it is never committed). Generate a value locally with:
@@ -125,11 +125,11 @@ Pustaka (`shokstar/pustaka`) publishes corpus updates automatically through GitH
 
 Required GitHub Actions secrets on `shokstar/pustaka`: `CONVEX_URL`, `CONTENT_PUBLICATION_TOKEN`, `CONTENT_SIGNING_KEY_ID`, `CONTENT_SIGNING_PRIVATE_KEY`, `SITE_URL`, and `CONTENT_RUNTIME_TOKEN`. Both `bun run release` and `bun run recover` fail closed in CI and `--prod` if `SITE_URL` or `CONTENT_RUNTIME_TOKEN` is missing (local dev without a running web consumer must explicitly pass `-- --allow-skip-consumer-checks`). If a mid-flight release failure leaves `candidateReleaseId` occupied, clear it with `bun run abort` before re-running the workflow (see `docs/PRODUCTION_RUNBOOK.md`).
 
-## Publishing `@shoklan/pustaka-contracts`
+## Publishing `@acemyrevision/corpus-contracts`
 
 1. Bump `version` in `packages/contracts/package.json` and run `bun run typecheck && bun run test && bun run check && bun run verify:consumer`.
 2. Push to `main` and trigger **Actions -> Release contracts -> Run workflow** (`.github/workflows/contracts.yml`), which uses the `npm-production` GitHub environment (paired with npm Trusted Publishing for `shokstar/pustaka` or an `NPM_TOKEN` environment secret), attests the archive, publishes to npm with `--provenance`, and creates the `contracts-v<version>` GitHub Release.
-3. Update the exact `@shoklan/pustaka-contracts` version across all consuming workspaces in `smeclone` (`apps/web/package.json`, `apps/authoring/package.json`, `packages/content-renderer/package.json`, `packages/contents/package.json`, and `packages/authoring-contracts/package.json`) and run `bun install` so `smeclone/bun.lock` pins the exact npm `sha512` integrity.
+3. Update the exact `@acemyrevision/corpus-contracts` version across all consuming workspaces in `smeclone` (`apps/web/package.json`, `apps/authoring/package.json`, `packages/content-renderer/package.json`, `packages/contents/package.json`, and `packages/authoring-contracts/package.json`) and run `bun install` so `smeclone/bun.lock` pins the exact npm `sha512` integrity.
 
 ## Production Runbook
 

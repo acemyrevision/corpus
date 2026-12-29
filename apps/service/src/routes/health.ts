@@ -3,7 +3,7 @@ import {
   ALLOWED_COMPONENTS,
   createRendererManifest,
   MDX_COMPILER_VERSION,
-} from "@shoklan/pustaka-contracts";
+} from "@acemyrevision/corpus-contracts";
 
 export function handleHealthRequest(): Response {
   const manifest = createRendererManifest(ALLOWED_COMPONENTS);

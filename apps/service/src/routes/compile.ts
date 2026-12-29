@@ -9,7 +9,7 @@ import {
   ForbiddenImportError,
   InvalidMetadataError,
   UnsupportedComponentError,
-} from "@pustaka/compiler";
+} from "@acemyrevision/corpus-compiler";
 import {
   canonicalizeContentTree,
   ContentKeySchema,
@@ -19,7 +19,7 @@ import {
   MAX_PLAIN_TEXT_BYTES,
   MAX_RAW_MDX_BYTES,
   RendererDomainSchema,
-} from "@shoklan/pustaka-contracts";
+} from "@acemyrevision/corpus-contracts";
 import { z } from "zod";
 
 export const MAX_COMPILE_REQUEST_BODY_BYTES = 262_144; // 256 KiB

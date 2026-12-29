@@ -1,5 +1,5 @@
 {
-  "name": "@pustaka/corpus",
+  "name": "@acemyrevision/corpus",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,8 +9,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@pustaka/compiler": "workspace:*",
-    "@shoklan/pustaka-contracts": "workspace:*",
+    "@acemyrevision/corpus-compiler": "workspace:*",
+    "@acemyrevision/corpus-contracts": "workspace:*",
     "typescript": "5.9.2"
   }
 }

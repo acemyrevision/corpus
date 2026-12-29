@@ -9,7 +9,7 @@ import {
   executePustakaPublish,
   executePustakaRecover,
   executePustakaStatus,
-} from "@pustaka/publisher";
+} from "@acemyrevision/corpus-publisher";
 
 function parseArgs(argv: readonly string[]) {
   const first = argv[0];

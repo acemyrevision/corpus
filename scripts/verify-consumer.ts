@@ -28,7 +28,7 @@ const bunBin = process.execPath;
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "pustaka-consumer-"));
 
 try {
-  console.log("[verify:consumer] Building @shoklan/pustaka-contracts...");
+  console.log("[verify:consumer] Building @acemyrevision/corpus-contracts...");
   execFileSync(bunBin, ["run", "build"], {
     cwd: CONTRACTS_DIR,
     stdio: "inherit",
@@ -44,7 +44,7 @@ try {
     }
   }
 
-  console.log("[verify:consumer] Packing @shoklan/pustaka-contracts...");
+  console.log("[verify:consumer] Packing @acemyrevision/corpus-contracts...");
   const packOut = execFileSync(
     bunBin,
     ["pm", "pack", "--ignore-scripts", "--destination", tempDir],
@@ -93,7 +93,7 @@ try {
         private: true,
         type: "module",
         dependencies: {
-          "@shoklan/pustaka-contracts": `file:${tarballPath}`,
+          "@acemyrevision/corpus-contracts": `file:${tarballPath}`,
         },
       },
       null,
@@ -118,12 +118,12 @@ import {
   MDX_COMPILER_VERSION,
   signArtifact,
   verifySignedArtifact,
-} from "@shoklan/pustaka-contracts";
-import { ContentCacheRequestSchema } from "@shoklan/pustaka-contracts/contracts";
-import { ExercisesChoicesSchema } from "@shoklan/pustaka-contracts/corpus";
-import { resolveTrustedPublicKey } from "@shoklan/pustaka-contracts/crypto";
-import { computeRendererManifestHash } from "@shoklan/pustaka-contracts/renderer";
-import { isContentTreeElement } from "@shoklan/pustaka-contracts/tree";
+} from "@acemyrevision/corpus-contracts";
+import { ContentCacheRequestSchema } from "@acemyrevision/corpus-contracts/contracts";
+import { ExercisesChoicesSchema } from "@acemyrevision/corpus-contracts/corpus";
+import { resolveTrustedPublicKey } from "@acemyrevision/corpus-contracts/crypto";
+import { computeRendererManifestHash } from "@acemyrevision/corpus-contracts/renderer";
+import { isContentTreeElement } from "@acemyrevision/corpus-contracts/tree";
 
 const keys = generateContentKeyPair("consumer_verify_v1");
 const rawMdx = "## Hello\\n";
@@ -164,7 +164,7 @@ if (computeRendererManifestHash(ALLOWED_COMPONENTS).length !== 64) {
 if (!ContentCacheRequestSchema || !ExercisesChoicesSchema || typeof resolveTrustedPublicKey !== "function") {
   throw new Error("Subpath exports failed to load");
 }
-console.log("[ok] Isolated Node ESM consumer verified @shoklan/pustaka-contracts exports and crypto pipeline.");
+console.log("[ok] Isolated Node ESM consumer verified @acemyrevision/corpus-contracts exports and crypto pipeline.");
 `;
   fs.writeFileSync(path.join(consumerDir, "smoke.mjs"), smokeScript);
   execFileSync("node", ["smoke.mjs"], { cwd: consumerDir, stdio: "inherit" });
@@ -190,12 +190,12 @@ console.log("[ok] Isolated Node ESM consumer verified @shoklan/pustaka-contracts
   );
   fs.writeFileSync(
     path.join(consumerDir, "types.ts"),
-    `import type { SignedArtifact } from "@shoklan/pustaka-contracts/contracts";
-import type { ExercisesChoices, MaterialList } from "@shoklan/pustaka-contracts/corpus";
-import { verifySignedArtifact } from "@shoklan/pustaka-contracts/crypto";
-import type { RendererManifest } from "@shoklan/pustaka-contracts/renderer";
-import type { ContentTreeElement } from "@shoklan/pustaka-contracts/tree";
-import { ALLOWED_COMPONENTS } from "@shoklan/pustaka-contracts";
+    `import type { SignedArtifact } from "@acemyrevision/corpus-contracts/contracts";
+import type { ExercisesChoices, MaterialList } from "@acemyrevision/corpus-contracts/corpus";
+import { verifySignedArtifact } from "@acemyrevision/corpus-contracts/crypto";
+import type { RendererManifest } from "@acemyrevision/corpus-contracts/renderer";
+import type { ContentTreeElement } from "@acemyrevision/corpus-contracts/tree";
+import { ALLOWED_COMPONENTS } from "@acemyrevision/corpus-contracts";
 
 export type Check = {
   artifact: SignedArtifact;
@@ -212,7 +212,7 @@ export type Check = {
     cwd: consumerDir,
     stdio: "inherit",
   });
-  console.log("[ok] Isolated TypeScript consumer verified @shoklan/pustaka-contracts declarations.");
+  console.log("[ok] Isolated TypeScript consumer verified @acemyrevision/corpus-contracts declarations.");
 
   if (outputPath) {
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });

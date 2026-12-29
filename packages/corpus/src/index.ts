@@ -1,13 +1,13 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { compileMdxContent } from "@pustaka/compiler";
+import { compileMdxContent } from "@acemyrevision/corpus-compiler";
 import {
   ACTIVE_SIGNING_KEY_ID,
   type CatalogItem,
   type SignedArtifact,
   signArtifact,
-} from "@shoklan/pustaka-contracts";
+} from "@acemyrevision/corpus-contracts";
 import ts from "typescript";
 
 const __filename = fileURLToPath(import.meta.url);

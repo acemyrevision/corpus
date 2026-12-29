@@ -20,64 +20,76 @@
       },
     },
     "apps/cli": {
-      "name": "@pustaka/cli",
+      "name": "@acemyrevision/corpus-cli",
       "version": "0.1.0",
       "bin": {
         "pustaka": "./src/main.ts",
       },
       "dependencies": {
-        "@pustaka/publisher": "workspace:*",
-        "@shoklan/pustaka-contracts": "workspace:*",
+        "@acemyrevision/corpus-contracts": "workspace:*",
+        "@acemyrevision/corpus-publisher": "workspace:*",
       },
     },
     "apps/service": {
-      "name": "@pustaka/service",
+      "name": "@acemyrevision/corpus-service",
       "version": "0.2.0",
       "dependencies": {
-        "@pustaka/compiler": "workspace:*",
-        "@shoklan/pustaka-contracts": "workspace:*",
+        "@acemyrevision/corpus-compiler": "workspace:*",
+        "@acemyrevision/corpus-contracts": "workspace:*",
         "zod": "^4.3.5",
       },
     },
     "packages/compiler": {
-      "name": "@pustaka/compiler",
+      "name": "@acemyrevision/corpus-compiler",
       "version": "0.1.0",
       "dependencies": {
+        "@acemyrevision/corpus-contracts": "workspace:*",
         "@mdx-js/mdx": "^3.1.1",
-        "@shoklan/pustaka-contracts": "workspace:*",
         "effect": "^3.19.14",
         "remark-gfm": "^4.0.1",
         "remark-math": "^6.0.0",
       },
     },
     "packages/contracts": {
-      "name": "@shoklan/pustaka-contracts",
-      "version": "0.2.0",
+      "name": "@acemyrevision/corpus-contracts",
+      "version": "0.3.0",
       "dependencies": {
         "effect": "^3.19.14",
         "zod": "^4.3.5",
       },
     },
     "packages/corpus": {
-      "name": "@pustaka/corpus",
+      "name": "@acemyrevision/corpus",
       "version": "0.1.0",
       "dependencies": {
-        "@pustaka/compiler": "workspace:*",
-        "@shoklan/pustaka-contracts": "workspace:*",
+        "@acemyrevision/corpus-compiler": "workspace:*",
+        "@acemyrevision/corpus-contracts": "workspace:*",
         "typescript": "5.9.2",
       },
     },
     "packages/publisher": {
-      "name": "@pustaka/publisher",
+      "name": "@acemyrevision/corpus-publisher",
       "version": "0.1.0",
       "dependencies": {
-        "@pustaka/compiler": "workspace:*",
-        "@pustaka/corpus": "workspace:*",
-        "@shoklan/pustaka-contracts": "workspace:*",
+        "@acemyrevision/corpus": "workspace:*",
+        "@acemyrevision/corpus-compiler": "workspace:*",
+        "@acemyrevision/corpus-contracts": "workspace:*",
       },
     },
   },
   "packages": {
+    "@acemyrevision/corpus": ["@acemyrevision/corpus@workspace:packages/corpus"],
+
+    "@acemyrevision/corpus-cli": ["@acemyrevision/corpus-cli@workspace:apps/cli"],
+
+    "@acemyrevision/corpus-compiler": ["@acemyrevision/corpus-compiler@workspace:packages/compiler"],
+
+    "@acemyrevision/corpus-contracts": ["@acemyrevision/corpus-contracts@workspace:packages/contracts"],
+
+    "@acemyrevision/corpus-publisher": ["@acemyrevision/corpus-publisher@workspace:packages/publisher"],
+
+    "@acemyrevision/corpus-service": ["@acemyrevision/corpus-service@workspace:apps/service"],
+
     "@emnapi/core": ["@emnapi/core@2.0.0-beta.2", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A=="],
 
     "@emnapi/runtime": ["@emnapi/runtime@2.0.0-beta.2", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-JcrSPzPvZuNZvJqPTF9Fw25LbOJ8avzFVlaf2grmH4Cku0oGP47tRgqPZadcfj3YoZMHkFVnCYFbQM8I+i5QEw=="],
@@ -95,16 +107,6 @@
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.156.0", "", {}, "sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw=="],
-
-    "@pustaka/cli": ["@pustaka/cli@workspace:apps/cli"],
-
-    "@pustaka/compiler": ["@pustaka/compiler@workspace:packages/compiler"],
-
-    "@pustaka/corpus": ["@pustaka/corpus@workspace:packages/corpus"],
-
-    "@pustaka/publisher": ["@pustaka/publisher@workspace:packages/publisher"],
-
-    "@pustaka/service": ["@pustaka/service@workspace:apps/service"],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.2.19", "", { "os": "android", "cpu": "arm" }, "sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A=="],
 
@@ -139,8 +141,6 @@
     "@rolldown/binding-win32-x64-msvc": ["@rolldown/binding-win32-x64-msvc@1.2.19", "", { "os": "win32", "cpu": "x64" }, "sha512-y/sqRRc6d7hECzOFc5n3LSeqctmIp9mMjY1Kq4s14uLPd/LZ4z7i1zrW6fMtp2mPeuQIC4e6ULMcwQzMomqQag=="],
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.1", "", {}, "sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA=="],
-
-    "@shoklan/pustaka-contracts": ["@shoklan/pustaka-contracts@workspace:packages/contracts"],
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 

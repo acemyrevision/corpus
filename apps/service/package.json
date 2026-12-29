@@ -1,5 +1,5 @@
 {
-  "name": "@pustaka/service",
+  "name": "@acemyrevision/corpus-service",
   "version": "0.2.0",
   "private": true,
   "type": "module",
@@ -9,8 +9,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@pustaka/compiler": "workspace:*",
-    "@shoklan/pustaka-contracts": "workspace:*",
+    "@acemyrevision/corpus-compiler": "workspace:*",
+    "@acemyrevision/corpus-contracts": "workspace:*",
     "zod": "^4.3.5"
   }
 }

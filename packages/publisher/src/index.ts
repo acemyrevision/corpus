@@ -16,11 +16,11 @@ import {
   verifySignedArtifact,
   verifySignedReleaseManifest,
   verifySigningKeyAgainstRegistry,
-} from "@shoklan/pustaka-contracts";
+} from "@acemyrevision/corpus-contracts";
 import {
   compilePustakaCorpus,
   resolveQualificationsDir,
-} from "@pustaka/corpus";
+} from "@acemyrevision/corpus";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1080,7 +1080,7 @@ export function executePustakaKeygen(keyId?: string): void {
   console.log("===============================================================");
   console.log(`Generated Ed25519 Signing Key Pair (keyId: ${pair.keyId})`);
   console.log("===============================================================");
-  console.log("\n1. Public Key (SPKI PEM -> TRUSTED_CONTENT_KEYS in @shoklan/pustaka-contracts):");
+  console.log("\n1. Public Key (SPKI PEM -> TRUSTED_CONTENT_KEYS in @acemyrevision/corpus-contracts):");
   console.log(pair.publicKey);
   console.log("2. Private Key (PKCS#8 PEM -> CONTENT_SIGNING_PRIVATE_KEY secret, NEVER commit):");
   console.log(pair.privateKey);

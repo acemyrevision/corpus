@@ -1,5 +1,5 @@
 {
-  "name": "@pustaka/cli",
+  "name": "@acemyrevision/corpus-cli",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,7 @@
     "pustaka": "./src/main.ts"
   },
   "dependencies": {
-    "@shoklan/pustaka-contracts": "workspace:*",
-    "@pustaka/publisher": "workspace:*"
+    "@acemyrevision/corpus-contracts": "workspace:*",
+    "@acemyrevision/corpus-publisher": "workspace:*"
   }
 }

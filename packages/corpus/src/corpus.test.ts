@@ -5,7 +5,7 @@ import * as path from "node:path";
 import {
   generateContentKeyPair,
   verifySignedArtifact,
-} from "@shoklan/pustaka-contracts";
+} from "@acemyrevision/corpus-contracts";
 import { describe, expect, it } from "vitest";
 import {
   compilePustakaCorpus,
@@ -33,7 +33,7 @@ function canonicalize(value: unknown): unknown {
 
 const BASELINE_COMPILED_AT = 1700000000000;
 
-describe("@pustaka/corpus — Multi-Qualification Compiler & IMAT Parity", () => {
+describe("@acemyrevision/corpus — Multi-Qualification Compiler & IMAT Parity", () => {
   it("exports SUPPORTED_CURRICULA and SUPPORTED_EXAM_BOARDS", () => {
     expect(SUPPORTED_CURRICULA).toEqual(["imat", "igcse", "a-level"]);
     expect(SUPPORTED_EXAM_BOARDS).toEqual(["standard", "cie", "edexcel", "ocr"]);

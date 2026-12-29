@@ -27,7 +27,7 @@ import {
   verifySigningKeyAgainstRegistry,
 } from "./index.js";
 
-describe("@shoklan/pustaka-contracts — Content Tree & Crypto Contracts", () => {
+describe("@acemyrevision/corpus-contracts — Content Tree & Crypto Contracts", () => {
   const sampleTree: ContentTreeElement = {
     $node: "element" as const,
     name: "fragment" as const,
@@ -85,7 +85,7 @@ describe("@shoklan/pustaka-contracts — Content Tree & Crypto Contracts", () =>
     const res = verifySignedArtifact(signed, keys.publicKey);
     expect(res.success).toBe(true);
     expect(CONTENT_ARTIFACT_SIGNATURE_DOMAIN).toBe(
-      "nakafa.aksara.content-artifact"
+      "acemyrevision.corpus.content-artifact"
     );
   });
 

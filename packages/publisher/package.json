@@ -1,5 +1,5 @@
 {
-  "name": "@pustaka/publisher",
+  "name": "@acemyrevision/corpus-publisher",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,8 +9,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@pustaka/compiler": "workspace:*",
-    "@shoklan/pustaka-contracts": "workspace:*",
-    "@pustaka/corpus": "workspace:*"
+    "@acemyrevision/corpus-compiler": "workspace:*",
+    "@acemyrevision/corpus-contracts": "workspace:*",
+    "@acemyrevision/corpus": "workspace:*"
   }
 }

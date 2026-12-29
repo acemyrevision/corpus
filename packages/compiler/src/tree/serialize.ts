@@ -5,7 +5,7 @@ import {
   ELEMENT_KEY,
   FRAGMENT_NAME,
   isContentTreeIntrinsicTag,
-} from "@shoklan/pustaka-contracts/tree";
+} from "@acemyrevision/corpus-contracts/tree";
 import { componentNameOf, TREE_FRAGMENT, TreeCall } from "./runtime";
 
 export type ContentTreePolicyReason =

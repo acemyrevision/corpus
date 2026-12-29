@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
 #
-# Pustaka compiler service (`@pustaka/service`) — a stateless Bun HTTP server
+# Pustaka compiler service (`@acemyrevision/corpus-service`) — a stateless Bun HTTP server
 # exposing GET /v1/health and POST /v1/compile.
 #
 # The build context MUST be the monorepo root, because the service imports the
-# workspace packages `@pustaka/compiler` and `@shoklan/pustaka-contracts`:
+# workspace packages `@acemyrevision/corpus-compiler` and `@acemyrevision/corpus-contracts`:
 #
 #   docker build -t pustaka-service .
 #   docker run --rm -e PUSTAKA_SERVICE_TOKEN=test -e PORT=10000 -p 10000:10000 pustaka-service
