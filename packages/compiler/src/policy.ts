@@ -65,7 +65,7 @@ export class InvalidMetadataError extends Error {
  * submit data, or alter page-level behaviour. Authored MDX must use approved
  * components instead.
  */
-const FORBIDDEN_INTRINSIC_ELEMENTS = new Set([
+export const FORBIDDEN_INTRINSIC_ELEMENTS = new Set([
   "base",
   "button",
   "embed",
@@ -95,7 +95,7 @@ const URL_ATTRIBUTES = new Set([
 const DANGEROUS_URL_SCHEME = /^\s*(?:javascript|vbscript|data):/i;
 
 /** Flags inline event handlers, `srcdoc`, and script-capable URL attributes. */
-function isDangerousJsxAttribute(name: string, value: unknown): boolean {
+export function isDangerousJsxAttribute(name: string, value: unknown): boolean {
   const lower = name.toLowerCase();
   if (lower.startsWith("on") || lower === "srcdoc") {
     return true;
@@ -133,7 +133,7 @@ const FORBIDDEN_IDENTIFIERS = new Set([
   "Proxy",
 ]);
 
-const FORBIDDEN_PROPERTIES = new Set([
+export const FORBIDDEN_PROPERTIES = new Set([
   "__proto__",
   "prototype",
   "constructor",

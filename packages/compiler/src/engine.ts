@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { compile } from "@mdx-js/mdx";
 import {
   AKSARA_COMPILER_VERSION,
   ALLOWED_COMPONENTS,
@@ -25,6 +24,11 @@ import {
 } from "@acemyrevision/corpus-contracts";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import remarkMdx from "remark-mdx";
+import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
+import { unified } from "unified";
+import { visit } from "unist-util-visit";
 import {
   createPolicyPlugin,
   nodeToText,
@@ -32,6 +36,75 @@ import {
   walkAst,
 } from "./policy";
 import { evaluateContentTree } from "./tree/evaluate";
+
+const UTF8_ENCODER = new TextEncoder();
+
+const MDX_PASS_THROUGH_NODE_TYPES = [
+  "mdxFlowExpression",
+  "mdxJsxFlowElement",
+  "mdxJsxTextElement",
+  "mdxTextExpression",
+  "mdxjsEsm",
+] as const;
+
+const HTML_WHITESPACE_ONLY = /^[\t\n\f\r ]*$/;
+const INTER_ELEMENT_WHITESPACE_ONLY = /^[\t\r\n ]+$/;
+
+/**
+ * Unravels paragraphs that contain only MDX JSX / expression nodes and
+ * inter-element whitespace (matching `@mdx-js/mdx`'s `remarkMarkAndUnravel`),
+ * promoting them to flow elements so block components are not wrapped in `<p>`.
+ */
+function remarkUnravelMdxParagraphs() {
+  return (tree: any) => {
+    visit(tree, (node: any, index: number | undefined, parent: any) => {
+      if (!parent || typeof index !== "number" || node.type !== "paragraph") {
+        return;
+      }
+
+      const children: any[] = Array.isArray(node.children) ? node.children : [];
+      let all = true;
+      let oneOrMore = false;
+
+      for (const child of children) {
+        if (
+          child.type === "mdxJsxTextElement" ||
+          child.type === "mdxTextExpression"
+        ) {
+          oneOrMore = true;
+        } else if (
+          child.type === "text" &&
+          HTML_WHITESPACE_ONLY.test(String(child.value ?? ""))
+        ) {
+          // Inter-element whitespace
+        } else {
+          all = false;
+          break;
+        }
+      }
+
+      if (all && oneOrMore) {
+        const newChildren: any[] = [];
+        for (const child of children) {
+          if (child.type === "mdxJsxTextElement") {
+            child.type = "mdxJsxFlowElement";
+          } else if (child.type === "mdxTextExpression") {
+            child.type = "mdxFlowExpression";
+          }
+          if (
+            child.type === "text" &&
+            INTER_ELEMENT_WHITESPACE_ONLY.test(String(child.value ?? ""))
+          ) {
+            continue;
+          }
+          newChildren.push(child);
+        }
+        parent.children.splice(index, 1, ...newChildren);
+        return index;
+      }
+    });
+  };
+}
 
 export class ContentByteLimitExceededError extends Error {
   constructor(
@@ -57,7 +130,7 @@ function enforceByteLimit(
   value: string,
   maxBytes: number
 ): void {
-  const actualBytes = Buffer.byteLength(value, "utf8");
+  const actualBytes = UTF8_ENCODER.encode(value).byteLength;
   if (actualBytes > maxBytes) {
     throw new ContentByteLimitExceededError(
       contentKey,
@@ -132,7 +205,7 @@ export function computeCompilerConfigHash(
     development: false,
     format: "content-tree",
     mdxCompilerVersion: MDX_COMPILER_VERSION,
-    outputFormat: "function-body",
+    outputFormat: "pure-ast",
     plainText: "line-per-block",
     remarkGfm: true,
     remarkMath: true,
@@ -165,8 +238,8 @@ export interface CompiledContentResult {
 
 /**
  * Compiles reviewed authored MDX under strict Aksara/Pustaka ADR 0001 policy
- * and evaluates the emitted function body once in Node at publish time into a
- * canonical `content-tree` payload (ADR 0001 Decision 37 & ADR 0018).
+ * using a Pure-AST pipeline (remark -> policy -> remark-rehype -> static HAST/ESTree
+ * content-tree evaluator) with ZERO `eval()` or `new Function()` execution.
  *
  * The resulting signed artifact payload contains NO executable JS (`compiledCode`).
  */
@@ -197,16 +270,24 @@ export async function compileMdxContent(
     plainText = text;
   });
 
-  // Compile to ephemeral function-body in Node (never persisted or shipped to runtime)
-  const compiled = await compile(content, {
-    outputFormat: "function-body",
-    remarkPlugins: [remarkGfm, remarkMath, policyPlugin, plainTextPlugin],
-  });
-  const ephemeralFunctionBody = String(compiled);
+  const processor = unified()
+    .use(remarkParse)
+    .use(remarkMdx)
+    .use(remarkUnravelMdxParagraphs)
+    .use(remarkGfm)
+    .use(remarkMath)
+    .use(policyPlugin)
+    .use(plainTextPlugin)
+    .use(remarkRehype, {
+      allowDangerousHtml: true,
+      passThrough: [...MDX_PASS_THROUGH_NODE_TYPES],
+    });
 
-  // Evaluate once at publish time into canonical ContentTreeElement (`$node: "element"`)
+  const mdast = processor.parse(content);
+  const hast = await processor.run(mdast);
+
   const contentTree = evaluateContentTree({
-    compiledCode: ephemeralFunctionBody,
+    hast,
     componentNames: ALLOWED_COMPONENTS,
     contentKey,
     sourcePath: filePath,

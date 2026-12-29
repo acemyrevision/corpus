@@ -24,6 +24,58 @@ import { z } from "zod";
 
 export const MAX_COMPILE_REQUEST_BODY_BYTES = 262_144; // 256 KiB
 
+const UTF8_ENCODER = new TextEncoder();
+
+function utf8ByteLength(value: string): number {
+  return UTF8_ENCODER.encode(value).byteLength;
+}
+
+class PayloadTooLargeError extends Error {
+  constructor(public readonly receivedBytes: number) {
+    super(
+      `Request body (${receivedBytes} bytes) exceeds maximum size of ${MAX_COMPILE_REQUEST_BODY_BYTES} bytes.`
+    );
+    this.name = "PayloadTooLargeError";
+  }
+}
+
+async function readBodyCapped(
+  request: Request,
+  maxBytes: number
+): Promise<Uint8Array> {
+  if (!request.body) {
+    return new Uint8Array(0);
+  }
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value && value.byteLength > 0) {
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel("Payload too large").catch(() => {});
+          throw new PayloadTooLargeError(total);
+        }
+        chunks.push(value);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
 export interface CompileByteMetrics {
   rawMdxBytes: number;
   maxRawMdxBytes: number;
@@ -74,7 +126,7 @@ function isAuthorizedBearer(
 
 function baseByteMetrics(rawMdx: string): CompileByteMetrics {
   return {
-    rawMdxBytes: Buffer.byteLength(rawMdx, "utf8"),
+    rawMdxBytes: utf8ByteLength(rawMdx),
     maxRawMdxBytes: MAX_RAW_MDX_BYTES,
     maxContentTreeBytes: MAX_CONTENT_TREE_BYTES,
     maxPlainTextBytes: MAX_PLAIN_TEXT_BYTES,
@@ -238,20 +290,37 @@ export async function handleCompileRequest(
     }
   }
 
-  const bodyBytes = new Uint8Array(await request.arrayBuffer());
-  if (bodyBytes.byteLength > MAX_COMPILE_REQUEST_BODY_BYTES) {
+  let bodyBytes: Uint8Array;
+  try {
+    bodyBytes = await readBodyCapped(request, MAX_COMPILE_REQUEST_BODY_BYTES);
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return Response.json(
+        {
+          ok: false,
+          diagnostics: [
+            {
+              code: "PAYLOAD_TOO_LARGE",
+              message: err.message,
+              field: "body",
+            },
+          ],
+        },
+        { status: 413 }
+      );
+    }
     return Response.json(
       {
         ok: false,
         diagnostics: [
           {
-            code: "PAYLOAD_TOO_LARGE",
-            message: `Request body (${bodyBytes.byteLength} bytes) exceeds maximum size of ${MAX_COMPILE_REQUEST_BODY_BYTES} bytes.`,
+            code: "INVALID_JSON",
+            message: "Failed to read request body.",
             field: "body",
           },
         ],
       },
-      { status: 413 }
+      { status: 400 }
     );
   }
 
@@ -345,11 +414,10 @@ export async function handleCompileRequest(
       compiledAt: payload.compiledAt,
     });
 
-    const contentTreeBytes = Buffer.byteLength(
-      canonicalizeContentTree(mainResult.contentTree),
-      "utf8"
+    const contentTreeBytes = utf8ByteLength(
+      canonicalizeContentTree(mainResult.contentTree)
     );
-    const plainTextBytes = Buffer.byteLength(mainResult.plainText, "utf8");
+    const plainTextBytes = utf8ByteLength(mainResult.plainText);
     const completedMetrics: CompileByteMetrics = {
       rawMdxBytes: metrics.rawMdxBytes,
       maxRawMdxBytes: MAX_RAW_MDX_BYTES,

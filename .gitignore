@@ -3,6 +3,9 @@ node_modules/
 .env.*
 !.env.example
 .turbo/
+.wrangler/
+.dev.vars
+.dev.vars.*
 dist/
 coverage/
 *.log

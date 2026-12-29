@@ -15,6 +15,7 @@ import {
   createServiceFetchHandler,
   startPustakaServiceServer,
 } from "../server";
+import worker from "../worker";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -313,6 +314,98 @@ Water <InlineMath math="H_2O" /> moves across membranes.
       const content = fs.readFileSync(file, "utf8");
       expect(content).not.toContain(forbiddenSigningKey);
       expect(content).not.toContain(forbiddenPubToken);
+    }
+  });
+
+  it("enforces 256 KiB cap on chunked ReadableStream bodies without Content-Length", async () => {
+    const chunk = new Uint8Array(64 * 1024).fill(97); // 64 KiB of 'a'
+    let chunksSent = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (chunksSent < 10) {
+          chunksSent++;
+          controller.enqueue(chunk);
+        } else {
+          controller.close();
+        }
+      },
+    });
+
+    const req = new Request("http://127.0.0.1:3003/v1/compile", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${TEST_SERVICE_TOKEN}`,
+      },
+      body: stream,
+      duplex: "half",
+    });
+
+    const res = await worker.fetch(req, {
+      CORPUS_SERVICE_TOKEN: TEST_SERVICE_TOKEN,
+    });
+    expect(res.status).toBe(413);
+    const json = (await res.json()) as {
+      ok: boolean;
+      diagnostics: Array<{ code: string; field: string }>;
+    };
+    expect(json.ok).toBe(false);
+    expect(json.diagnostics[0]?.code).toBe("PAYLOAD_TOO_LARGE");
+    // Should abort as soon as cumulative bytes exceed 256 KiB (5th 64 KiB chunk), not read all 10 chunks
+    expect(chunksSent).toBeLessThanOrEqual(6);
+  });
+
+  it("reads CORPUS_SERVICE_TOKEN per request in worker entrypoint with zero Node-only imports in worker graph", async () => {
+    // Fail-closed when env token is missing
+    const unauthedRes = await worker.fetch(
+      new Request("https://compiler.acemyrevision.com/v1/compile", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${TEST_SERVICE_TOKEN}`,
+        },
+        body: JSON.stringify({
+          contentKey: "imat/biology/standard/notes/cell/membranes",
+          locale: "en",
+          rendererDomain: "materials",
+          rawMdx: "## Hello",
+        }),
+      }),
+      {}
+    );
+    expect(unauthedRes.status).toBe(401);
+
+    // Succeeds when env token matches
+    const authedRes = await worker.fetch(
+      new Request("https://compiler.acemyrevision.com/v1/compile", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${TEST_SERVICE_TOKEN}`,
+        },
+        body: JSON.stringify({
+          contentKey: "imat/biology/standard/notes/cell/membranes",
+          locale: "en",
+          rendererDomain: "materials",
+          rawMdx: "## Worker Compile\n\nWorks in workerd.",
+        }),
+      }),
+      { CORPUS_SERVICE_TOKEN: TEST_SERVICE_TOKEN }
+    );
+    expect(authedRes.status).toBe(200);
+    const json = (await authedRes.json()) as { ok: boolean };
+    expect(json.ok).toBe(true);
+
+    // Verify worker graph has zero node:http / node:fs / node:net imports
+    const workerFiles = [
+      path.join(SERVICE_SRC_DIR, "worker.ts"),
+      path.join(SERVICE_SRC_DIR, "app.ts"),
+      path.join(SERVICE_SRC_DIR, "routes", "health.ts"),
+      path.join(SERVICE_SRC_DIR, "routes", "compile.ts"),
+    ];
+    for (const file of workerFiles) {
+      const src = fs.readFileSync(file, "utf8");
+      expect(src).not.toMatch(/from\s+["']node:(http|fs|net|url|path)["']/);
     }
   });
 });

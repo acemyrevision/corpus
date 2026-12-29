@@ -148,12 +148,25 @@ Then in `smeclone`, update the exact version across **all 5** consuming `package
 
 ---
 
-## 4. Compiler Service (`apps/service`) Deployment
+## 4. Compiler Service (`apps/service`) — Native Cloudflare Worker Deployment
 
-See [README.md](../README.md#deploying-the-compiler-service-to-railway) for Railway and Render steps. Key production invariants:
-- Live Railway deployment: `https://pustaka-service-prod.up.railway.app` (connected to **`shokstar/pustaka`**, branch `main`, root `Dockerfile`).
-- Use an always-on plan with App Sleeping **off** (`apps/authoring` enforces a 10s compile timeout).
-- Only set `HOST=0.0.0.0`, `PORT=10000`, and `PUSTAKA_SERVICE_TOKEN` — zero signing keys, Convex URLs, or GitHub tokens. Keep `PUSTAKA_SERVICE_TOKEN` synced across Railway, Vercel `authoring` (`Production`, `Preview`, `Development`), Doppler (`pustaka` & `smeclone-authoring`), and local `.env.local`.
+`apps/service` runs as a native Cloudflare Worker (`acemyrevision-corpus-service`) at **`https://compiler.acemyrevision.com`** powered by the Pure-AST content-tree evaluator in `packages/compiler` (zero `eval()` / `new Function()` / `runSync()`).
+
+### Production Configuration & Secrets
+- **Config:** [`apps/service/wrangler.jsonc`](../apps/service/wrangler.jsonc) (`compatibility_flags: ["nodejs_compat"]`, `workers_dev: false`, custom domain `compiler.acemyrevision.com` on `acemyrevision.com`, `limits.cpu_ms: 5000`, `upload_source_maps: true`, observability logs/traces/issues enabled).
+- **Worker Secret (never in `wrangler.jsonc` `vars`):**
+  ```bash
+  tok=$(doppler secrets get CORPUS_SERVICE_TOKEN --project acemyrevision-corpus --config dev --plain | tr -d "\r\n")
+  printf "%s" "$tok" | bunx wrangler secret put CORPUS_SERVICE_TOKEN --config apps/service/wrangler.jsonc
+  ```
+- **Zero privileged secrets:** The Worker receives **only** `CORPUS_SERVICE_TOKEN` — never signing keys, Convex URLs, or GitHub tokens. Keep `CORPUS_SERVICE_TOKEN` synced across Cloudflare Worker secrets, Doppler (`acemyrevision-corpus/{dev,prd}`, `acemyrevision-authoring/{dev,prd}`), Vercel/hosting env, and local `apps/authoring/.env.local`.
+
+### Automated CI Deploys (`.github/workflows/deploy-service.yml`)
+Deploys automatically on pushes to `main` touching `apps/service/**`, `packages/compiler/**`, `packages/contracts/**`, or `bun.lock` (plus `workflow_dispatch`), and runs a post-deploy smoke test against `/v1/health` (`200`) and unauthenticated `/v1/compile` (`401`).
+
+Required GitHub Actions secrets on `acemyrevision/corpus`:
+- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account ID (`831a0929d75199aef7a2d24657cb72f3`).
+- `CLOUDFLARE_API_TOKEN`: Scoped Cloudflare API token with **`Workers Scripts: Edit`**, **`Zone: Read`**, and **`DNS: Edit`** (on `acemyrevision.com` for the custom domain route).
 
 ---
 

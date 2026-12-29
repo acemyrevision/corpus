@@ -8,14 +8,12 @@ import {
 import type { AddressInfo } from "node:net";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  handleCompileRequest,
-  MAX_COMPILE_REQUEST_BODY_BYTES,
-} from "./routes/compile";
-import { handleHealthRequest } from "./routes/health";
+import { createServiceFetchHandler, type ServiceFetchOptions } from "./app";
+import { MAX_COMPILE_REQUEST_BODY_BYTES } from "./routes/compile";
 
-export interface ServiceOptions {
-  serviceToken?: string;
+export { createServiceFetchHandler };
+
+export interface ServiceOptions extends ServiceFetchOptions {
   /** Interface to bind. Defaults to `127.0.0.1` (loopback-only). */
   host?: string;
 }
@@ -30,35 +28,6 @@ function resolveListenPort(port: number | undefined): number {
     );
   }
   return resolved;
-}
-
-export function createServiceFetchHandler(
-  options: ServiceOptions = {}
-): (request: Request) => Promise<Response> {
-  return async (request: Request): Promise<Response> => {
-    const url = new URL(request.url, "http://localhost");
-    if (request.method === "GET" && url.pathname === "/v1/health") {
-      return handleHealthRequest();
-    }
-    if (request.method === "POST" && url.pathname === "/v1/compile") {
-      return handleCompileRequest(request, {
-        serviceToken: options.serviceToken,
-      });
-    }
-    return Response.json(
-      {
-        ok: false,
-        diagnostics: [
-          {
-            code: "NOT_FOUND",
-            message: `No route matched ${request.method} ${url.pathname}`,
-            field: "path",
-          },
-        ],
-      },
-      { status: 404 }
-    );
-  };
 }
 
 async function readIncomingBodyCapped(

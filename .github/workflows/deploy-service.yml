@@ -1,0 +1,80 @@
+name: Deploy corpus compiler service
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/service/**"
+      - "packages/compiler/**"
+      - "packages/contracts/**"
+      - "bun.lock"
+      - ".github/workflows/deploy-service.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-corpus-service
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+          no-cache: true
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck and test
+        run: |
+          bun run typecheck
+          bun run test
+
+      - name: Build contracts and deploy Cloudflare Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_HIDE_BANNER: "true"
+        run: |
+          bun run build
+          bun run --cwd apps/service deploy:worker
+
+      - name: Post-deploy smoke test
+        run: |
+          set -euo pipefail
+          SERVICE_URL="https://compiler.acemyrevision.com"
+
+          health_status=$(curl -sS -o /tmp/health.json -w "%{http_code}" "$SERVICE_URL/v1/health")
+          if [[ "$health_status" != "200" ]]; then
+            echo "Expected 200 from $SERVICE_URL/v1/health, got $health_status" >&2
+            cat /tmp/health.json >&2
+            exit 1
+          fi
+          jq -e '.status == "ok" and (.rendererManifestHash | length == 64)' /tmp/health.json >/dev/null
+          echo "[ok] GET $SERVICE_URL/v1/health -> 200"
+
+          unauthed_status=$(curl -sS -o /tmp/unauthed.json -w "%{http_code}" \
+            -X POST "$SERVICE_URL/v1/compile" \
+            -H "Content-Type: application/json" \
+            -d '{"contentKey":"imat/biology/standard/notes/cell/smoke","locale":"en","rendererDomain":"materials","rawMdx":"## Smoke"}')
+          if [[ "$unauthed_status" != "401" ]]; then
+            echo "Expected 401 from unauthenticated POST $SERVICE_URL/v1/compile, got $unauthed_status" >&2
+            cat /tmp/unauthed.json >&2
+            exit 1
+          fi
+          jq -e '.ok == false and .diagnostics[0].code == "UNAUTHORIZED"' /tmp/unauthed.json >/dev/null
+          echo "[ok] POST $SERVICE_URL/v1/compile (unauthenticated) -> 401 UNAUTHORIZED"
