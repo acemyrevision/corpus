@@ -326,19 +326,19 @@ export type ReleaseDeployDispatch =
  * Resolves how an activated release triggers site convergence (ported from
  * `aksara/apps/cli/src/dispatch/activation.ts` & `environment/read.ts`).
  *
- * - `SMECLONE_DEPLOY_SURFACE=none`: asks for nothing (dev/local targets).
- * - `SMECLONE_DEPLOY_SURFACE=deployed`: requires `SMECLONE_DEPLOY_OUTPUT`
+ * - `ACEMYREVISION_DEPLOY_SURFACE=none`: asks for nothing (dev/local targets).
+ * - `ACEMYREVISION_DEPLOY_SURFACE=deployed`: requires `ACEMYREVISION_DEPLOY_OUTPUT`
  *   (typically `$GITHUB_OUTPUT`) and writes `deploy=true\n` so the workflow
  *   mints a short-lived GitHub App token and dispatches `deploy.yml` (`stage=prod`).
- * - Fails closed in CI and `--prod` if `SMECLONE_DEPLOY_SURFACE` is missing or
- *   invalid, or if `surface=deployed` without `SMECLONE_DEPLOY_OUTPUT`.
+ * - Fails closed in CI and `--prod` if `ACEMYREVISION_DEPLOY_SURFACE` is missing or
+ *   invalid, or if `surface=deployed` without `ACEMYREVISION_DEPLOY_OUTPUT`.
  */
 export function resolveReleaseDeployDispatch(
   isProd: boolean,
   options: ConsumerRuntimeCheckOptions = {}
 ): ReleaseDeployDispatch {
-  const rawSurface = process.env.SMECLONE_DEPLOY_SURFACE?.trim();
-  const output = process.env.SMECLONE_DEPLOY_OUTPUT?.trim();
+  const rawSurface = process.env.ACEMYREVISION_DEPLOY_SURFACE?.trim();
+  const output = process.env.ACEMYREVISION_DEPLOY_OUTPUT?.trim();
 
   if (rawSurface === "none") {
     return { surface: "none" };
@@ -347,7 +347,7 @@ export function resolveReleaseDeployDispatch(
   if (rawSurface === "deployed") {
     if (!output) {
       throw new Error(
-        "SMECLONE_DEPLOY_SURFACE=deployed requires SMECLONE_DEPLOY_OUTPUT (set to $GITHUB_OUTPUT in GitHub Actions)."
+        "ACEMYREVISION_DEPLOY_SURFACE=deployed requires ACEMYREVISION_DEPLOY_OUTPUT (set to $GITHUB_OUTPUT in GitHub Actions)."
       );
     }
     return { surface: "deployed", output };
@@ -355,7 +355,7 @@ export function resolveReleaseDeployDispatch(
 
   if (rawSurface && rawSurface.length > 0) {
     throw new Error(
-      `Invalid SMECLONE_DEPLOY_SURFACE value '${rawSurface}'. Expected 'deployed' or 'none'.`
+      `Invalid ACEMYREVISION_DEPLOY_SURFACE value '${rawSurface}'. Expected 'deployed' or 'none'.`
     );
   }
 
@@ -381,17 +381,17 @@ export function resolveReleaseDeployDispatch(
       : "Live releases";
   const devHint =
     !isProd && !isCi
-      ? " Set SMECLONE_DEPLOY_SURFACE=none or pass --allow-skip-consumer-checks for local development."
+      ? " Set ACEMYREVISION_DEPLOY_SURFACE=none or pass --allow-skip-consumer-checks for local development."
       : "";
 
   throw new Error(
-    `${scopeLabel} require SMECLONE_DEPLOY_SURFACE ('deployed' with SMECLONE_DEPLOY_OUTPUT, or 'none').${devHint}`
+    `${scopeLabel} require ACEMYREVISION_DEPLOY_SURFACE ('deployed' with ACEMYREVISION_DEPLOY_OUTPUT, or 'none').${devHint}`
   );
 }
 
 /**
  * Records the post-activation workflow dispatch request (`deploy=true\n`) to
- * `SMECLONE_DEPLOY_OUTPUT` (`$GITHUB_OUTPUT`), replacing legacy Next.js
+ * `ACEMYREVISION_DEPLOY_OUTPUT` (`$GITHUB_OUTPUT`), replacing legacy Next.js
  * `POST /api/internal/content/cache` invalidation (Nakafa ADR 0038 D8).
  */
 export async function recordDeployDispatch(
@@ -402,7 +402,7 @@ export async function recordDeployDispatch(
   const dispatch = resolveReleaseDeployDispatch(isProd, options);
   if (dispatch.surface === "none") {
     console.log(
-      `[deploy] Skipping site deploy dispatch for release '${releaseId}' (SMECLONE_DEPLOY_SURFACE=none).`
+      `[deploy] Skipping site deploy dispatch for release '${releaseId}' (ACEMYREVISION_DEPLOY_SURFACE=none).`
     );
     return false;
   }
@@ -434,7 +434,7 @@ export async function executePustakaPublish(
   const qualificationsDir = resolveQualificationsDir();
 
   console.log("===============================================================");
-  console.log("      Pustaka - Content Publication Pipeline                   ");
+  console.log("      AceMyRevision Corpus - Content Publication Pipeline      ");
   console.log("      Signed content-tree & Recoverable Release Standard       ");
   console.log("===============================================================");
   console.log(`Corpus Directory: ${qualificationsDir}`);
@@ -517,7 +517,7 @@ export async function executePustakaPublish(
   const expectedRenderer = createRendererManifest(ALLOWED_COMPONENTS);
   const rendererManifestHash = expectedRenderer.manifestHash;
 
-  console.log("\nGenerated Pustaka Release Envelope:");
+  console.log("\nGenerated Corpus Release Envelope:");
   console.log(`- Release ID: ${releaseId}`);
   console.log(`- Artifact Format: content-tree`);
   console.log(`- Source Revision: ${sourceRevision}`);
@@ -552,7 +552,7 @@ export async function executePustakaPublish(
     }
     const duration = ((Date.now() - startTime) / 1000).toFixed(2);
     console.log(
-      `\n[ok] Pustaka offline check completed successfully in ${duration}s! (0 remote mutations)`
+      `\n[ok] Corpus offline check completed successfully in ${duration}s! (0 remote mutations)`
     );
     return;
   }
@@ -562,7 +562,7 @@ export async function executePustakaPublish(
     throw new Error(
       options.prod
         ? "Missing CONVEX_PROD_URL for production publication."
-        : "Missing CONVEX_URL for development publication. Set CONVEX_URL in pustaka/.env.local or run `bun run check`."
+        : "Missing CONVEX_URL for development publication. Set CONVEX_URL in corpus/.env.local or run `bun run check`."
     );
   }
 
@@ -598,7 +598,7 @@ export async function executePustakaPublish(
   if (liveRenderer) {
     if (!isRendererSuperset(liveRenderer, expectedRenderer)) {
       throw new Error(
-        `Live consumer renderer at ${liveRenderer.manifestHash} does not support all required Pustaka components/domains.`
+        `Live consumer renderer at ${liveRenderer.manifestHash} does not support all required Corpus components/domains.`
       );
     }
     console.log(
@@ -771,7 +771,7 @@ export async function executePustakaPublish(
 
   const duration = ((Date.now() - startTime) / 1000).toFixed(2);
   console.log("\n===============================================================");
-  console.log(`[ok] Pustaka Release Published & Activated in ${duration}s!`);
+  console.log(`[ok] Corpus Release Published & Activated in ${duration}s!`);
   console.log(`- Active Release ID: ${actRes.releaseId}`);
   console.log(
     `- Retained Inverse Recovery ID: ${actRes.recoveryReleaseId ?? "(none - genesis)"}`
@@ -801,7 +801,7 @@ export async function executePustakaStatus(isProd: boolean): Promise<void> {
 
   console.log("===============================================================");
   console.log(
-    `      Pustaka - Authoritative Release Status (${isProd ? "PROD" : "DEV"})`
+    `      AceMyRevision Corpus - Authoritative Release Status (${isProd ? "PROD" : "DEV"})`
   );
   console.log("===============================================================");
   if (!statusData || !statusData.head) {
@@ -917,7 +917,7 @@ export async function executePustakaRecover(options: {
   loadWorkspaceEnv();
 
   console.log("===============================================================");
-  console.log("      Pustaka - Forward Recovery Utility (ADR 0002)            ");
+  console.log("      AceMyRevision Corpus - Forward Recovery Utility (ADR 0002)");
   console.log("===============================================================");
   console.log(`Environment: ${options.prod ? "PRODUCTION" : "DEVELOPMENT"}`);
 

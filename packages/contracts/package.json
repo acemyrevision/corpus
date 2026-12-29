@@ -3,15 +3,15 @@
   "version": "0.2.2",
   "private": false,
   "type": "module",
-  "description": "Signed content-tree, renderer manifest, and release wire contracts shared between Pustaka and SME Clone.",
-  "homepage": "https://github.com/shokstar/pustaka#readme",
+  "description": "Signed content-tree, renderer manifest, and release wire contracts shared between AceMyRevision Corpus and AceMyRevision.",
+  "homepage": "https://github.com/acemyrevision/corpus#readme",
   "publishConfig": {
     "access": "public",
     "provenance": true
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/shokstar/pustaka.git",
+    "url": "git+https://github.com/acemyrevision/corpus.git",
     "directory": "packages/contracts"
   },
   "engines": {

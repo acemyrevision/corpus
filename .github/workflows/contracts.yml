@@ -164,7 +164,7 @@ jobs:
           gh release create "$RELEASE_TAG" "$TARBALL" \
             --draft \
             --latest=false \
-            --notes "Contracts built from Pustaka commit $GITHUB_SHA." \
+            --notes "Contracts built from AceMyRevision Corpus commit $GITHUB_SHA." \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "$RELEASE_TAG"

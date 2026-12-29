@@ -143,6 +143,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("\n[error] Pustaka CLI error:", (err as Error).message || err);
+  console.error("\n[error] Corpus CLI error:", (err as Error).message || err);
   process.exit(1);
 });

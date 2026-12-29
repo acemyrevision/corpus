@@ -20,11 +20,11 @@ const ENV_KEYS = [
   "CONTENT_RUNTIME_TOKEN",
   "PROD_CONTENT_RUNTIME_TOKEN",
   "PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS",
-  "SMECLONE_DEPLOY_SURFACE",
-  "SMECLONE_DEPLOY_OUTPUT",
+  "ACEMYREVISION_DEPLOY_SURFACE",
+  "ACEMYREVISION_DEPLOY_OUTPUT",
 ] as const;
 
-describe("Pustaka publisher consumer runtime & deploy dispatch fail-closed checks", () => {
+describe("Corpus publisher consumer runtime & deploy dispatch fail-closed checks", () => {
   const savedEnv = new Map<string, string | undefined>();
   const tempDirs: string[] = [];
 
@@ -89,41 +89,41 @@ describe("Pustaka publisher consumer runtime & deploy dispatch fail-closed check
     expect(resolveConsumerRuntimeConfig(false)).toBeNull();
   });
 
-  it("enforces fail-closed SMECLONE_DEPLOY_SURFACE & writes deploy=true to SMECLONE_DEPLOY_OUTPUT (Nakafa/Aksara dispatch standard)", async () => {
+  it("enforces fail-closed ACEMYREVISION_DEPLOY_SURFACE & writes deploy=true to ACEMYREVISION_DEPLOY_OUTPUT (Nakafa/Aksara dispatch standard)", async () => {
     // Missing surface fails closed in CI and prod even with allowSkipInDev
     expect(() =>
       resolveReleaseDeployDispatch(true, { allowSkipInDev: true })
-    ).toThrow(/Production releases require SMECLONE_DEPLOY_SURFACE/);
+    ).toThrow(/Production releases require ACEMYREVISION_DEPLOY_SURFACE/);
 
     process.env.CI = "true";
     expect(() =>
       resolveReleaseDeployDispatch(false, { allowSkipInDev: true })
-    ).toThrow(/CI releases require SMECLONE_DEPLOY_SURFACE/);
+    ).toThrow(/CI releases require ACEMYREVISION_DEPLOY_SURFACE/);
 
     // Invalid surface value fails closed
-    process.env.SMECLONE_DEPLOY_SURFACE = "invalid";
+    process.env.ACEMYREVISION_DEPLOY_SURFACE = "invalid";
     expect(() => resolveReleaseDeployDispatch(false)).toThrow(
-      /Invalid SMECLONE_DEPLOY_SURFACE value 'invalid'/
+      /Invalid ACEMYREVISION_DEPLOY_SURFACE value 'invalid'/
     );
 
     // deployed without output path fails closed
-    process.env.SMECLONE_DEPLOY_SURFACE = "deployed";
+    process.env.ACEMYREVISION_DEPLOY_SURFACE = "deployed";
     expect(() => resolveReleaseDeployDispatch(false)).toThrow(
-      /SMECLONE_DEPLOY_SURFACE=deployed requires SMECLONE_DEPLOY_OUTPUT/
+      /ACEMYREVISION_DEPLOY_SURFACE=deployed requires ACEMYREVISION_DEPLOY_OUTPUT/
     );
 
     // surface=none skips writing
-    process.env.SMECLONE_DEPLOY_SURFACE = "none";
+    process.env.ACEMYREVISION_DEPLOY_SURFACE = "none";
     expect(await recordDeployDispatch("rel_dev_1", false)).toBe(false);
 
     // surface=deployed appends deploy=true\n preserving prior outputs
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "pustaka-dispatch-"));
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "corpus-dispatch-"));
     tempDirs.push(tempDir);
     const outputFile = path.join(tempDir, "github_output");
     fs.writeFileSync(outputFile, "previous=kept\n", "utf8");
 
-    process.env.SMECLONE_DEPLOY_SURFACE = "deployed";
-    process.env.SMECLONE_DEPLOY_OUTPUT = outputFile;
+    process.env.ACEMYREVISION_DEPLOY_SURFACE = "deployed";
+    process.env.ACEMYREVISION_DEPLOY_OUTPUT = outputFile;
     expect(await recordDeployDispatch("rel_prod_1", true)).toBe(true);
     expect(fs.readFileSync(outputFile, "utf8")).toBe(
       `previous=kept\n${DEPLOY_REQUEST_OUTPUT}`

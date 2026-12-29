@@ -165,31 +165,31 @@ jobs:
           CONTENT_SIGNING_PRIVATE_KEY: ${{ secrets.CONTENT_SIGNING_PRIVATE_KEY }}
           SITE_URL: ${{ secrets.SITE_URL }}
           CONTENT_RUNTIME_TOKEN: ${{ secrets.CONTENT_RUNTIME_TOKEN }}
-          SMECLONE_DEPLOY_SURFACE: deployed
+          ACEMYREVISION_DEPLOY_SURFACE: deployed
         run: |
-          export SMECLONE_DEPLOY_OUTPUT="$GITHUB_OUTPUT"
+          export ACEMYREVISION_DEPLOY_OUTPUT="$GITHUB_OUTPUT"
           bun run accept
           bun run release
 
       # Mints a short-lived GitHub App token scoped strictly to `actions: write` on
-      # `shoklan14/smeclone` and dispatches `deploy.yml` (`stage=prod`, `ref=main`),
+      # `acemyrevision/acemyrevision` and dispatches `deploy.yml` (`stage=prod`, `ref=main`),
       # matching `nakafaai/aksara/.github/workflows/release.yml` (ADR 0038 D8).
-      - name: Create the SME Clone deploy token
-        id: smeclone-deploy
+      - name: Create the AceMyRevision deploy token
+        id: acemyrevision-deploy
         if: always() && steps.release.outputs.deploy == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.SMECLONE_DEPLOY_APP_CLIENT_ID }}
-          private-key: ${{ secrets.SMECLONE_DEPLOY_APP_PRIVATE_KEY }}
-          owner: shoklan14
-          repositories: smeclone
+          client-id: ${{ vars.ACEMYREVISION_DEPLOY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ACEMYREVISION_DEPLOY_APP_PRIVATE_KEY }}
+          owner: acemyrevision
+          repositories: acemyrevision
           permission-actions: write
 
-      - name: Deploy SME Clone
-        if: always() && steps.smeclone-deploy.outputs.token != ''
+      - name: Deploy AceMyRevision
+        if: always() && steps.acemyrevision-deploy.outputs.token != ''
         env:
-          GH_TOKEN: ${{ steps.smeclone-deploy.outputs.token }}
-        run: gh workflow run deploy.yml --repo shoklan14/smeclone --ref main -f stage=prod
+          GH_TOKEN: ${{ steps.acemyrevision-deploy.outputs.token }}
+        run: gh workflow run deploy.yml --repo acemyrevision/acemyrevision --ref main -f stage=prod
 
   publish:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
@@ -227,25 +227,25 @@ jobs:
           CONTENT_SIGNING_PRIVATE_KEY: ${{ secrets.CONTENT_SIGNING_PRIVATE_KEY }}
           SITE_URL: ${{ secrets.SITE_URL }}
           CONTENT_RUNTIME_TOKEN: ${{ secrets.CONTENT_RUNTIME_TOKEN }}
-          SMECLONE_DEPLOY_SURFACE: deployed
+          ACEMYREVISION_DEPLOY_SURFACE: deployed
         run: |
-          export SMECLONE_DEPLOY_OUTPUT="$GITHUB_OUTPUT"
+          export ACEMYREVISION_DEPLOY_OUTPUT="$GITHUB_OUTPUT"
           bun run accept
           bun run release
 
-      - name: Create the SME Clone deploy token
-        id: smeclone-deploy
+      - name: Create the AceMyRevision deploy token
+        id: acemyrevision-deploy
         if: always() && steps.release.outputs.deploy == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.SMECLONE_DEPLOY_APP_CLIENT_ID }}
-          private-key: ${{ secrets.SMECLONE_DEPLOY_APP_PRIVATE_KEY }}
-          owner: shoklan14
-          repositories: smeclone
+          client-id: ${{ vars.ACEMYREVISION_DEPLOY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ACEMYREVISION_DEPLOY_APP_PRIVATE_KEY }}
+          owner: acemyrevision
+          repositories: acemyrevision
           permission-actions: write
 
-      - name: Deploy SME Clone
-        if: always() && steps.smeclone-deploy.outputs.token != ''
+      - name: Deploy AceMyRevision
+        if: always() && steps.acemyrevision-deploy.outputs.token != ''
         env:
-          GH_TOKEN: ${{ steps.smeclone-deploy.outputs.token }}
-        run: gh workflow run deploy.yml --repo shoklan14/smeclone --ref main -f stage=prod
+          GH_TOKEN: ${{ steps.acemyrevision-deploy.outputs.token }}
+        run: gh workflow run deploy.yml --repo acemyrevision/acemyrevision --ref main -f stage=prod

@@ -1,8 +1,8 @@
 {
-  "name": "pustaka",
+  "name": "corpus",
   "version": "0.1.0",
   "private": true,
-  "description": "Pustaka — Authored IMAT corpus, content-tree compiler, cryptographic release contracts, and Convex publisher for SME Clone.",
+  "description": "AceMyRevision Corpus — Authored IMAT corpus, content-tree compiler, cryptographic release contracts, and Convex publisher for AceMyRevision.",
   "type": "module",
   "workspaces": [
     "apps/*",
