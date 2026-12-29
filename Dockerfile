@@ -6,8 +6,8 @@
 # The build context MUST be the monorepo root, because the service imports the
 # workspace packages `@acemyrevision/corpus-compiler` and `@acemyrevision/corpus-contracts`:
 #
-#   docker build -t pustaka-service .
-#   docker run --rm -e PUSTAKA_SERVICE_TOKEN=test -e PORT=10000 -p 10000:10000 pustaka-service
+#   docker build -t corpus-service .
+#   docker run --rm -e CORPUS_SERVICE_TOKEN=test -e PORT=10000 -p 10000:10000 corpus-service
 #
 # Bun version is pinned to the version used by this repo (see `bun --version`
 # and bun.lock / bunfig.toml: exact installs, hoisted linker).

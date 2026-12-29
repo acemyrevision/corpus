@@ -26,7 +26,7 @@ function resolveListenPort(port: number | undefined): number {
   const resolved = port ?? Number(process.env.PORT ?? DEFAULT_SERVICE_PORT);
   if (!Number.isInteger(resolved) || resolved < 0 || resolved > 65_535) {
     throw new Error(
-      `Invalid PUSTAKA service port: ${String(port ?? process.env.PORT)}`
+      `Invalid corpus service port: ${String(port ?? process.env.PORT)}`
     );
   }
   return resolved;
@@ -203,20 +203,20 @@ function isMainEntrypoint(): boolean {
 }
 
 if (isMainEntrypoint()) {
-  const serviceToken = process.env.PUSTAKA_SERVICE_TOKEN;
+  const serviceToken = process.env.CORPUS_SERVICE_TOKEN;
   if (!serviceToken) {
     console.warn(
-      "[pustaka-service] PUSTAKA_SERVICE_TOKEN is not set; all /v1/compile requests will be rejected (fail-closed)."
+      "[corpus-service] CORPUS_SERVICE_TOKEN is not set; all /v1/compile requests will be rejected (fail-closed)."
     );
   }
   startPustakaServiceServer({ serviceToken, host: process.env.HOST })
     .then((running) => {
       console.log(
-        `[pustaka-service] Listening on http://${running.host}:${running.port}`
+        `[corpus-service] Listening on http://${running.host}:${running.port}`
       );
     })
     .catch((err) => {
-      console.error("[pustaka-service] Failed to start:", err);
+      console.error("[corpus-service] Failed to start:", err);
       process.exit(1);
     });
 }

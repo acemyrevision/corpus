@@ -19,7 +19,7 @@ const ENV_KEYS = [
   "PROD_SITE_URL",
   "CONTENT_RUNTIME_TOKEN",
   "PROD_CONTENT_RUNTIME_TOKEN",
-  "PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS",
+  "CORPUS_ALLOW_SKIP_CONSUMER_CHECKS",
   "ACEMYREVISION_DEPLOY_SURFACE",
   "ACEMYREVISION_DEPLOY_OUTPUT",
 ] as const;
@@ -62,7 +62,7 @@ describe("Corpus publisher consumer runtime & deploy dispatch fail-closed checks
     ).rejects.toThrow(/Production releases require/);
 
     process.env.CI = "true";
-    process.env.PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS = "1";
+    process.env.CORPUS_ALLOW_SKIP_CONSUMER_CHECKS = "1";
     process.env.SITE_URL = "https://acemyrevision.com";
     expect(() =>
       resolveConsumerRuntimeConfig(false, { allowSkipInDev: true })
@@ -85,7 +85,7 @@ describe("Corpus publisher consumer runtime & deploy dispatch fail-closed checks
       fetchLiveRendererManifest(false, { allowSkipInDev: true })
     ).resolves.toBeNull();
 
-    process.env.PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS = "1";
+    process.env.CORPUS_ALLOW_SKIP_CONSUMER_CHECKS = "1";
     expect(resolveConsumerRuntimeConfig(false)).toBeNull();
   });
 

@@ -220,7 +220,7 @@ export async function runConvexQuery(
  * Fails closed whenever `isProd` or CI (`CI=true`/`1` or `GITHUB_ACTIONS=true`)
  * is active, and by default in local dev unless the operator explicitly opts in
  * via `--allow-skip-consumer-checks` (`allowSkipInDev: true`) or
- * `PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS=1`.
+ * `CORPUS_ALLOW_SKIP_CONSUMER_CHECKS=1`.
  */
 export function resolveConsumerRuntimeConfig(
   isProd: boolean,
@@ -251,7 +251,7 @@ export function resolveConsumerRuntimeConfig(
     !isProd &&
     !isCi &&
     (options.allowSkipInDev === true ||
-      process.env.PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS === "1");
+      process.env.CORPUS_ALLOW_SKIP_CONSUMER_CHECKS === "1");
 
   if (canSkipInLocalDev) {
     return null;
@@ -273,7 +273,7 @@ export function resolveConsumerRuntimeConfig(
       : "Live releases";
   const devHint =
     !isProd && !isCi
-      ? " For local development without a running web consumer, pass --allow-skip-consumer-checks (or set PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS=1)."
+      ? " For local development without a running web consumer, pass --allow-skip-consumer-checks (or set CORPUS_ALLOW_SKIP_CONSUMER_CHECKS=1)."
       : "";
 
   throw new Error(
@@ -368,7 +368,7 @@ export function resolveReleaseDeployDispatch(
     !isProd &&
     !isCi &&
     (options.allowSkipInDev === true ||
-      process.env.PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS === "1");
+      process.env.CORPUS_ALLOW_SKIP_CONSUMER_CHECKS === "1");
 
   if (canSkipInLocalDev) {
     return { surface: "none" };
