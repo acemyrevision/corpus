@@ -25,12 +25,15 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+          no-cache: true
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -117,7 +120,7 @@ jobs:
           echo "merge_sha=$merge_sha" >> "$GITHUB_OUTPUT"
 
       - name: Checkout merged main commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.merge.outputs.merge_sha }}
           fetch-depth: 2
@@ -142,7 +145,10 @@ jobs:
           done <<< "$changed_files"
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+          no-cache: true
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -150,7 +156,8 @@ jobs:
       - name: Verify merged corpus offline
         run: bun run check
 
-      - name: Compile, sign, activate release, and invalidate web cache
+      - name: Compile, sign, activate release, and request site deploy
+        id: release
         env:
           CONVEX_URL: ${{ secrets.CONVEX_URL }}
           CONTENT_PUBLICATION_TOKEN: ${{ secrets.CONTENT_PUBLICATION_TOKEN }}
@@ -158,9 +165,31 @@ jobs:
           CONTENT_SIGNING_PRIVATE_KEY: ${{ secrets.CONTENT_SIGNING_PRIVATE_KEY }}
           SITE_URL: ${{ secrets.SITE_URL }}
           CONTENT_RUNTIME_TOKEN: ${{ secrets.CONTENT_RUNTIME_TOKEN }}
+          SMECLONE_DEPLOY_SURFACE: deployed
         run: |
+          export SMECLONE_DEPLOY_OUTPUT="$GITHUB_OUTPUT"
           bun run accept
           bun run release
+
+      # Mints a short-lived GitHub App token scoped strictly to `actions: write` on
+      # `shoklan14/smeclone` and dispatches `deploy.yml` (`stage=prod`, `ref=main`),
+      # matching `nakafaai/aksara/.github/workflows/release.yml` (ADR 0038 D8).
+      - name: Create the SME Clone deploy token
+        id: smeclone-deploy
+        if: always() && steps.release.outputs.deploy == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.SMECLONE_DEPLOY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SMECLONE_DEPLOY_APP_PRIVATE_KEY }}
+          owner: shoklan14
+          repositories: smeclone
+          permission-actions: write
+
+      - name: Deploy SME Clone
+        if: always() && steps.smeclone-deploy.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.smeclone-deploy.outputs.token }}
+        run: gh workflow run deploy.yml --repo shoklan14/smeclone --ref main -f stage=prod
 
   publish:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
@@ -173,12 +202,15 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+          no-cache: true
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -186,7 +218,8 @@ jobs:
       - name: Verify corpus offline
         run: bun run check
 
-      - name: Compile, sign, activate release, and invalidate web cache
+      - name: Compile, sign, activate release, and request site deploy
+        id: release
         env:
           CONVEX_URL: ${{ secrets.CONVEX_URL }}
           CONTENT_PUBLICATION_TOKEN: ${{ secrets.CONTENT_PUBLICATION_TOKEN }}
@@ -194,6 +227,25 @@ jobs:
           CONTENT_SIGNING_PRIVATE_KEY: ${{ secrets.CONTENT_SIGNING_PRIVATE_KEY }}
           SITE_URL: ${{ secrets.SITE_URL }}
           CONTENT_RUNTIME_TOKEN: ${{ secrets.CONTENT_RUNTIME_TOKEN }}
+          SMECLONE_DEPLOY_SURFACE: deployed
         run: |
+          export SMECLONE_DEPLOY_OUTPUT="$GITHUB_OUTPUT"
           bun run accept
           bun run release
+
+      - name: Create the SME Clone deploy token
+        id: smeclone-deploy
+        if: always() && steps.release.outputs.deploy == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.SMECLONE_DEPLOY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SMECLONE_DEPLOY_APP_PRIVATE_KEY }}
+          owner: shoklan14
+          repositories: smeclone
+          permission-actions: write
+
+      - name: Deploy SME Clone
+        if: always() && steps.smeclone-deploy.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.smeclone-deploy.outputs.token }}
+        run: gh workflow run deploy.yml --repo shoklan14/smeclone --ref main -f stage=prod

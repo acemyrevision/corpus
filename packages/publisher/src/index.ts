@@ -316,37 +316,102 @@ export async function fetchLiveRendererManifest(
   return RendererManifestSchema.parse(body);
 }
 
-export async function dispatchCacheInvalidation(
+export const DEPLOY_REQUEST_OUTPUT = "deploy=true\n";
+
+export type ReleaseDeployDispatch =
+  | { readonly surface: "none" }
+  | { readonly surface: "deployed"; readonly output: string };
+
+/**
+ * Resolves how an activated release triggers site convergence (ported from
+ * `aksara/apps/cli/src/dispatch/activation.ts` & `environment/read.ts`).
+ *
+ * - `SMECLONE_DEPLOY_SURFACE=none`: asks for nothing (dev/local targets).
+ * - `SMECLONE_DEPLOY_SURFACE=deployed`: requires `SMECLONE_DEPLOY_OUTPUT`
+ *   (typically `$GITHUB_OUTPUT`) and writes `deploy=true\n` so the workflow
+ *   mints a short-lived GitHub App token and dispatches `deploy.yml` (`stage=prod`).
+ * - Fails closed in CI and `--prod` if `SMECLONE_DEPLOY_SURFACE` is missing or
+ *   invalid, or if `surface=deployed` without `SMECLONE_DEPLOY_OUTPUT`.
+ */
+export function resolveReleaseDeployDispatch(
+  isProd: boolean,
+  options: ConsumerRuntimeCheckOptions = {}
+): ReleaseDeployDispatch {
+  const rawSurface = process.env.SMECLONE_DEPLOY_SURFACE?.trim();
+  const output = process.env.SMECLONE_DEPLOY_OUTPUT?.trim();
+
+  if (rawSurface === "none") {
+    return { surface: "none" };
+  }
+
+  if (rawSurface === "deployed") {
+    if (!output) {
+      throw new Error(
+        "SMECLONE_DEPLOY_SURFACE=deployed requires SMECLONE_DEPLOY_OUTPUT (set to $GITHUB_OUTPUT in GitHub Actions)."
+      );
+    }
+    return { surface: "deployed", output };
+  }
+
+  if (rawSurface && rawSurface.length > 0) {
+    throw new Error(
+      `Invalid SMECLONE_DEPLOY_SURFACE value '${rawSurface}'. Expected 'deployed' or 'none'.`
+    );
+  }
+
+  const isCi =
+    process.env.CI === "true" ||
+    process.env.CI === "1" ||
+    process.env.GITHUB_ACTIONS === "true";
+
+  const canSkipInLocalDev =
+    !isProd &&
+    !isCi &&
+    (options.allowSkipInDev === true ||
+      process.env.PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS === "1");
+
+  if (canSkipInLocalDev) {
+    return { surface: "none" };
+  }
+
+  const scopeLabel = isProd
+    ? "Production releases"
+    : isCi
+      ? "CI releases"
+      : "Live releases";
+  const devHint =
+    !isProd && !isCi
+      ? " Set SMECLONE_DEPLOY_SURFACE=none or pass --allow-skip-consumer-checks for local development."
+      : "";
+
+  throw new Error(
+    `${scopeLabel} require SMECLONE_DEPLOY_SURFACE ('deployed' with SMECLONE_DEPLOY_OUTPUT, or 'none').${devHint}`
+  );
+}
+
+/**
+ * Records the post-activation workflow dispatch request (`deploy=true\n`) to
+ * `SMECLONE_DEPLOY_OUTPUT` (`$GITHUB_OUTPUT`), replacing legacy Next.js
+ * `POST /api/internal/content/cache` invalidation (Nakafa ADR 0038 D8).
+ */
+export async function recordDeployDispatch(
   releaseId: string,
   isProd: boolean,
   options: ConsumerRuntimeCheckOptions = {}
-): Promise<void> {
-  const runtimeConfig = resolveConsumerRuntimeConfig(isProd, options);
-  if (!runtimeConfig) {
+): Promise<boolean> {
+  const dispatch = resolveReleaseDeployDispatch(isProd, options);
+  if (dispatch.surface === "none") {
     console.log(
-      "[info] Cache invalidation webhook skipped (--allow-skip-consumer-checks in local dev)."
+      `[deploy] Skipping site deploy dispatch for release '${releaseId}' (SMECLONE_DEPLOY_SURFACE=none).`
     );
-    return;
+    return false;
   }
 
-  const endpoint = `${runtimeConfig.siteUrl.replace(/\/+$/, "")}/api/internal/content/cache`;
-  console.log(`[cache] Dispatching invalidation to ${endpoint}...`);
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${runtimeConfig.token}`,
-    },
-    body: JSON.stringify({ releaseId, scope: "all" }),
-  });
-
-  if (res.ok) {
-    console.log("[ok] Next.js cache successfully invalidated.");
-  } else {
-    throw new Error(
-      `Cache invalidation returned HTTP ${res.status}: ${await res.text()}`
-    );
-  }
+  fs.appendFileSync(dispatch.output, DEPLOY_REQUEST_OUTPUT, "utf8");
+  console.log(
+    `[ok] Recorded deploy=true for release '${releaseId}' in ${dispatch.output} (workflow will dispatch deploy.yml).`
+  );
+  return true;
 }
 
 /**
@@ -700,7 +765,7 @@ export async function executePustakaPublish(
     { releaseId }
   );
 
-  await dispatchCacheInvalidation(releaseId, options.prod, {
+  await recordDeployDispatch(releaseId, options.prod, {
     allowSkipInDev: options.allowSkipConsumerChecks,
   });
 
@@ -893,7 +958,7 @@ export async function executePustakaRecover(options: {
     { targetReleaseId: options.targetReleaseId }
   );
 
-  await dispatchCacheInvalidation(rollbackRes.activeReleaseId, options.prod, {
+  await recordDeployDispatch(rollbackRes.activeReleaseId, options.prod, {
     allowSkipInDev: options.allowSkipConsumerChecks,
   });
 

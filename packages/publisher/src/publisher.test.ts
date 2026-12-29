@@ -1,9 +1,14 @@
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  dispatchCacheInvalidation,
+  DEPLOY_REQUEST_OUTPUT,
   executePustakaCleanup,
   fetchLiveRendererManifest,
+  recordDeployDispatch,
   resolveConsumerRuntimeConfig,
+  resolveReleaseDeployDispatch,
 } from "./index";
 
 const ENV_KEYS = [
@@ -15,10 +20,13 @@ const ENV_KEYS = [
   "CONTENT_RUNTIME_TOKEN",
   "PROD_CONTENT_RUNTIME_TOKEN",
   "PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS",
+  "SMECLONE_DEPLOY_SURFACE",
+  "SMECLONE_DEPLOY_OUTPUT",
 ] as const;
 
-describe("Pustaka publisher consumer runtime fail-closed checks", () => {
+describe("Pustaka publisher consumer runtime & deploy dispatch fail-closed checks", () => {
   const savedEnv = new Map<string, string | undefined>();
+  const tempDirs: string[] = [];
 
   beforeEach(() => {
     for (const key of ENV_KEYS) {
@@ -29,6 +37,9 @@ describe("Pustaka publisher consumer runtime fail-closed checks", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    for (const dir of tempDirs.splice(0)) {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
     for (const key of ENV_KEYS) {
       const prev = savedEnv.get(key);
       if (prev === undefined) {
@@ -40,31 +51,25 @@ describe("Pustaka publisher consumer runtime fail-closed checks", () => {
   });
 
   it("fails closed in CI and --prod when SITE_URL or CONTENT_RUNTIME_TOKEN is unset, even if allowSkipInDev is true", async () => {
-    // --prod must fail closed regardless of allowSkipInDev
     expect(() =>
       resolveConsumerRuntimeConfig(true, { allowSkipInDev: true })
-    ).toThrow(/Production releases require PROD_SITE_URL \/ SITE_URL and PROD_CONTENT_RUNTIME_TOKEN \/ CONTENT_RUNTIME_TOKEN/);
+    ).toThrow(
+      /Production releases require PROD_SITE_URL \/ SITE_URL and PROD_CONTENT_RUNTIME_TOKEN \/ CONTENT_RUNTIME_TOKEN/
+    );
 
     await expect(
       fetchLiveRendererManifest(true, { allowSkipInDev: true })
     ).rejects.toThrow(/Production releases require/);
-    await expect(
-      dispatchCacheInvalidation("rel_1", true, { allowSkipInDev: true })
-    ).rejects.toThrow(/Production releases require/);
 
-    // CI=true must fail closed even on non-prod targets and even if dev skip flag/env is set
     process.env.CI = "true";
     process.env.PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS = "1";
-    process.env.SITE_URL = "https://smeclone.vercel.app";
+    process.env.SITE_URL = "https://acemyrevision.com";
     expect(() =>
       resolveConsumerRuntimeConfig(false, { allowSkipInDev: true })
     ).toThrow(/CI releases require CONTENT_RUNTIME_TOKEN/);
 
     await expect(
       fetchLiveRendererManifest(false, { allowSkipInDev: true })
-    ).rejects.toThrow(/CI releases require CONTENT_RUNTIME_TOKEN/);
-    await expect(
-      dispatchCacheInvalidation("rel_1", false, { allowSkipInDev: true })
     ).rejects.toThrow(/CI releases require CONTENT_RUNTIME_TOKEN/);
   });
 
@@ -73,44 +78,55 @@ describe("Pustaka publisher consumer runtime fail-closed checks", () => {
       /--allow-skip-consumer-checks/
     );
 
-    // Explicit opt-in works strictly outside CI and --prod
     expect(
       resolveConsumerRuntimeConfig(false, { allowSkipInDev: true })
     ).toBeNull();
     await expect(
       fetchLiveRendererManifest(false, { allowSkipInDev: true })
     ).resolves.toBeNull();
-    await expect(
-      dispatchCacheInvalidation("rel_local", false, { allowSkipInDev: true })
-    ).resolves.toBeUndefined();
 
-    // Env opt-in also works strictly outside CI and --prod
     process.env.PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS = "1";
     expect(resolveConsumerRuntimeConfig(false)).toBeNull();
   });
 
-  it("calls live consumer renderer and cache invalidation endpoints when configured", async () => {
+  it("enforces fail-closed SMECLONE_DEPLOY_SURFACE & writes deploy=true to SMECLONE_DEPLOY_OUTPUT (Nakafa/Aksara dispatch standard)", async () => {
+    // Missing surface fails closed in CI and prod even with allowSkipInDev
+    expect(() =>
+      resolveReleaseDeployDispatch(true, { allowSkipInDev: true })
+    ).toThrow(/Production releases require SMECLONE_DEPLOY_SURFACE/);
+
     process.env.CI = "true";
-    process.env.SITE_URL = "https://smeclone.vercel.app/";
-    process.env.CONTENT_RUNTIME_TOKEN = "runtime-secret-token";
+    expect(() =>
+      resolveReleaseDeployDispatch(false, { allowSkipInDev: true })
+    ).toThrow(/CI releases require SMECLONE_DEPLOY_SURFACE/);
 
-    const fetchMock = vi.fn().mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: async () => ({}),
-      text: async () => "ok",
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    // Invalid surface value fails closed
+    process.env.SMECLONE_DEPLOY_SURFACE = "invalid";
+    expect(() => resolveReleaseDeployDispatch(false)).toThrow(
+      /Invalid SMECLONE_DEPLOY_SURFACE value 'invalid'/
+    );
 
-    await dispatchCacheInvalidation("rel_live_1", false);
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://smeclone.vercel.app/api/internal/content/cache",
-      expect.objectContaining({
-        method: "POST",
-        headers: expect.objectContaining({
-          Authorization: "Bearer runtime-secret-token",
-        }),
-      })
+    // deployed without output path fails closed
+    process.env.SMECLONE_DEPLOY_SURFACE = "deployed";
+    expect(() => resolveReleaseDeployDispatch(false)).toThrow(
+      /SMECLONE_DEPLOY_SURFACE=deployed requires SMECLONE_DEPLOY_OUTPUT/
+    );
+
+    // surface=none skips writing
+    process.env.SMECLONE_DEPLOY_SURFACE = "none";
+    expect(await recordDeployDispatch("rel_dev_1", false)).toBe(false);
+
+    // surface=deployed appends deploy=true\n preserving prior outputs
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "pustaka-dispatch-"));
+    tempDirs.push(tempDir);
+    const outputFile = path.join(tempDir, "github_output");
+    fs.writeFileSync(outputFile, "previous=kept\n", "utf8");
+
+    process.env.SMECLONE_DEPLOY_SURFACE = "deployed";
+    process.env.SMECLONE_DEPLOY_OUTPUT = outputFile;
+    expect(await recordDeployDispatch("rel_prod_1", true)).toBe(true);
+    expect(fs.readFileSync(outputFile, "utf8")).toBe(
+      `previous=kept\n${DEPLOY_REQUEST_OUTPUT}`
     );
   });
 
